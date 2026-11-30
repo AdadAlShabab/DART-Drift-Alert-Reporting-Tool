@@ -53,7 +53,8 @@ No external services, no plotting stack, no raw training data required.
 ## Quickstart (under 5 minutes)
 
 ```bash
-git clone <this repo> && cd dart
+git clone https://github.com/AdadAlShabab/DART-Drift-Alert-Reporting-Tool.git
+cd DART-Drift-Alert-Reporting-Tool
 make demo
 ```
 
@@ -368,5 +369,3 @@ is numpy + the standard library, which keeps CI fast and installs small.
 - A de-identified sample of at most 10,000 encoded reference rows is kept in the
   baseline for the domain classifier. Set
   `sampling.reference_sample_rows: 0` to disable it.
-#   D A R T - D r i f t - A l e r t - R e p o r t i n g - T o o l  
- 

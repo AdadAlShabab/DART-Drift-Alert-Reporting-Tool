@@ -1,0 +1,120 @@
+# DART (Drift Alert Reporting Tool) -- demo configuration.
+# Target environment (edit for your deployment):
+#   data type:        mixed (tabular + one free-text column + event timestamps)
+#   data source:      CSV files (Parquet/PostgreSQL/S3 adapters use the same config keys)
+#   model task:       binary classification (churn), probability output
+#   labels:           delayed by 7 days
+#   volume:           ~800 rows/day in the demo; sampling caps at 200k rows/batch
+#   run cadence:      daily (cron / CI job)
+#   alert channel:    webhook (dry-run by default; set DRIFT_ALERT_WEBHOOK to send)
+#   stack:            Python 3.11+, numpy + PyYAML, Docker
+
+name: support-churn
+description: Support-plan churn propensity model, trained on 30k accounts.
+
+reference:
+  type: csv
+  path: data/reference.csv        # training data, used only to build the fingerprint
+
+source:
+  type: csv                       # csv | parquet | postgres | s3
+  path: data/live.csv             # batch under test
+
+time_column: event_ts
+cadence_hours: 24
+expected_rows_per_day: 800
+
+features:
+  - name: tenure_months
+    kind: numeric
+    min: 0
+    max: 480
+    description: Account age in months.
+  - name: monthly_spend
+    kind: numeric
+    min: 0
+    unit: USD
+  - name: lifetime_value
+    kind: numeric
+    min: 0
+    unit: USD
+    description: Lifetime value fed by the billing pipeline.
+  - name: days_since_login
+    kind: numeric
+    min: 0
+  - name: support_tickets
+    kind: numeric
+    min: 0
+  - name: satisfaction
+    kind: numeric
+    min: 1
+    max: 5
+    description: CSAT survey score (1-5).
+  - name: plan
+    kind: categorical
+    description: Subscription plan.
+  - name: country
+    kind: categorical
+  - name: device
+    kind: categorical
+  - name: signup_channel
+    kind: categorical
+  - name: marketing_opt_in
+    kind: categorical
+  - name: promo_flag
+    kind: categorical
+    description: Legacy promo flag, constant since 2025.
+  - name: message_text
+    kind: text
+    description: Latest support message (free text).
+
+target:
+  name: churned
+  task: classification
+  positive_label: 1
+  delay_days: 7
+
+model:
+  path: data/model.json
+  version: churn-logreg-2026.11
+  task: classification
+  threshold: 0.5
+
+freshness:
+  column: event_ts
+  max_age_hours: 26
+
+thresholds:
+  fdr: 0.05
+  min_n: 30
+  psi_moderate: 0.10
+  psi_major: 0.25
+  material_score: 20
+  overall_retrain: 65
+  overall_investigate: 35
+  domain_auc_notable: 0.60
+  domain_auc_strong: 0.75
+  perf_drop_significant: 0.02
+  null_rate_delta: 0.02
+  duplicate_rate: 0.01
+  unseen_category_rate: 0.005
+  out_of_range_rate: 0.001
+
+alerts:
+  channel: webhook
+  webhook_url: ${DRIFT_ALERT_WEBHOOK:-}
+  min_severity: high           # only alert on high/critical severity
+  dry_run: true                # set false (or pass --send-alerts) to deliver
+
+report:
+  out_dir: reports
+  title: DART - Support churn model
+  formats: [html, md, json]
+  history_buckets: 14
+
+sampling:
+  max_rows: 200000
+  seed: 7
+  reference_sample_rows: 10000
+
+baseline_dir: baselines

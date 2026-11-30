@@ -1,0 +1,9 @@
+services:
+  drift-demo:
+    build: .
+    image: dart:local
+    command: ["python", "-m", "drift_alert", "demo", "--out", "/app/reports"]
+    volumes:
+      - ./reports:/app/reports
+      - ./data:/app/data
+      - ./baselines:/app/baselines
